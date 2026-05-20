@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>시저 암호 🔐</title>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #fdf8f0;
+      --card: #ffffff;
+      --ink: #2c2416;
+      --muted: #8a7b66;
+      --accent: #d4622a;
+      --accent-light: #f5e6de;
+      --accent2: #3d7a5e;
+      --accent2-light: #ddf0e8;
+      --border: #e8ddd0;
+      --shadow: 0 4px 24px rgba(44,36,22,0.08);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .logo {
+      font-family: 'Gowun Dodum', serif;
+      font-size: clamp(2rem, 6vw, 3rem);
+      letter-spacing: -1px;
+      color: var(--ink);
+    }
+    .logo span { color: var(--accent); }
+    .subtitle {
+      margin-top: 6px;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    /* ── Explainer ── */
+    .explainer {
+      max-width: 560px;
+      background: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 36px;
+      font-size: .88rem;
+      line-height: 1.7;
+      color: #5c3a20;
+    }
+    .explainer strong { font-weight: 700; }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 32px 28px;
+    }
+
+    /* ── Mode toggle ── */
+    .mode-toggle {
+      display: flex;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 28px;
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .mode-btn.active {
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(44,36,22,.1);
+    }
+    .mode-btn.active.enc { color: var(--accent); }
+    .mode-btn.active.dec { color: var(--accent2); }
+
+    /* ── Label ── */
+    label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* ── Textarea ── */
+    textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      resize: vertical;
+      min-height: 110px;
+      color: var(--ink);
+      background: #fafaf8;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+      background: #fff;
+    }
+    textarea::placeholder { color: #c5b9a8; }
+
+    /* ── Shift slider ── */
+    .shift-section {
+      margin: 22px 0;
+    }
+    .shift-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .shift-badge {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-light);
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Gowun Dodum', serif;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) calc(var(--pct)*1%), var(--border) calc(var(--pct)*1%), var(--border) 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 2px 8px rgba(212,98,42,.35);
+      transition: transform .15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .shift-hint {
+      margin-top: 8px;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    /* ── Run button ── */
+    .run-btn {
+      width: 100%;
+      margin: 24px 0 0;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      letter-spacing: .02em;
+    }
+    .run-btn.enc-btn {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(212,98,42,.3);
+    }
+    .run-btn.dec-btn {
+      background: var(--accent2);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(61,122,94,.3);
+    }
+    .run-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+    .run-btn:active { transform: translateY(0); }
+
+    /* ── Result box ── */
+    .result-section {
+      margin-top: 24px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .3s, transform .3s;
+      pointer-events: none;
+    }
+    .result-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .result-box {
+      position: relative;
+      background: #fafaf8;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 48px 14px 16px;
+      font-size: 1rem;
+      line-height: 1.6;
+      min-height: 52px;
+      word-break: break-all;
+      color: var(--ink);
+    }
+    .result-box.enc-result { border-color: #f5c6ac; background: #fffaf7; }
+    .result-box.dec-result { border-color: #b2dfc8; background: #f6fdf9; }
+    .copy-btn {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      transition: background .15s, color .15s;
+      font-size: 14px;
+    }
+    .copy-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+    .copy-btn.copied { background: var(--accent2-light); color: var(--accent2); border-color: var(--accent2); }
+
+    /* ── Alphabet visualizer ── */
+    .alpha-vis {
+      margin-top: 28px;
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid var(--border);
+    }
+    .alpha-vis-title {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .alpha-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+    .alpha-cell {
+      width: 26px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      font-size: .78rem;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: background .2s, color .2s;
+    }
+    .alpha-cell.shifted {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .alpha-arrow {
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+      margin: 2px 0;
+    }
+
+    /* ── Brute force section ── */
+    .brute-section {
+      margin-top: 28px;
+      border-top: 1px dashed var(--border);
+      padding-top: 24px;
+    }
+    .brute-toggle-btn {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: .85rem;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+      transition: all .2s;
+      width: 100%;
+    }
+    .brute-toggle-btn:hover { border-color: var(--accent2); color: var(--accent2); background: var(--accent2-light); }
+    .brute-list {
+      display: none;
+      margin-top: 16px;
+      max-height: 280px;
+      overflow-y: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fafaf8;
+    }
+    .brute-list.open { display: block; }
+    .brute-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: .85rem;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .brute-row:last-child { border-bottom: none; }
+    .brute-row:hover { background: var(--accent2-light); }
+    .brute-key {
+      font-weight: 700;
+      color: var(--accent2);
+      min-width: 28px;
+    }
+    .brute-text { color: var(--ink); word-break: break-all; }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 48px;
+      font-size: .78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 22px 16px; }
+      .alpha-cell { width: 22px; height: 24px; font-size: .7rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">시저 <span>암호</span> 🔐</div>
+  <div class="subtitle">Caesar Cipher · 암호화 &amp; 복호화 연습 도구</div>
+</header>
+
+<div class="explainer">
+  <strong>시저 암호란?</strong> 고대 로마의 율리우스 카이사르가 사용했던 가장 오래된 암호입니다. 알파벳 각 글자를 일정한 수만큼 <strong>앞으로 밀어</strong> 바꾸는 방식이에요. 예를 들어 이동값이 3이면 <strong>A → D</strong>, <strong>B → E</strong>가 됩니다!
+</div>
+
+<div class="card">
+  <!-- Mode toggle -->
+  <div class="mode-toggle">
+    <button class="mode-btn enc active" id="encBtn" onclick="setMode('enc')">🔒 암호화</button>
+    <button class="mode-btn dec" id="decBtn" onclick="setMode('dec')">🔓 복호화</button>
+  </div>
+
+  <!-- Input -->
+  <label for="inputText">입력 텍스트</label>
+  <textarea id="inputText" placeholder="여기에 텍스트를 입력하세요…" rows="4"></textarea>
+
+  <!-- Shift -->
+  <div class="shift-section">
+    <div class="shift-header">
+      <label style="margin:0">이동값 (Shift)</label>
+      <div class="shift-badge" id="shiftBadge">3</div>
+    </div>
+    <input type="range" id="shiftSlider" min="1" max="25" value="3" oninput="onShift(this.value)" style="--pct:10.71" />
+    <div class="shift-hint" id="shiftHint">알파벳이 3칸씩 오른쪽으로 이동합니다 (A → D)</div>
+  </div>
+
+  <!-- Run button -->
+  <button class="run-btn enc-btn" id="runBtn" onclick="runCipher()">🔒 암호화하기</button>
+
+  <!-- Result -->
+  <div class="result-section" id="resultSection">
+    <label style="margin-bottom:8px; display:block">결과</label>
+    <div class="result-box enc-result" id="resultBox">
+      <span id="resultText"></span>
+      <button class="copy-btn" id="copyBtn" onclick="copyResult()" title="복사">📋</button>
+    </div>
+  </div>
+
+  <!-- Alphabet visualizer -->
+  <div class="alpha-vis">
+    <div class="alpha-vis-title">알파벳 이동 시각화</div>
+    <div class="alpha-row" id="alphaTop"></div>
+    <div class="alpha-arrow">↕ 이동값 <span id="arrowShift">3</span></div>
+    <div class="alpha-row" id="alphaBot"></div>
+  </div>
+
+  <!-- Brute force -->
+  <div class="brute-section" id="bruteSection" style="display:none">
+    <button class="brute-toggle-btn" onclick="toggleBrute()">🔍 모든 경우의 수 보기 (25가지)</button>
+    <div class="brute-list" id="bruteList"></div>
+  </div>
+</div>
+
+<footer>이 도구는 영문 알파벳(A–Z)만 변환하며, 숫자·한글·특수문자는 그대로 유지됩니다.</footer>
+
+<script>
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let mode = 'enc';
+  let shiftVal = 3;
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('encBtn').classList.toggle('active', m === 'enc');
+    document.getElementById('decBtn').classList.toggle('active', m === 'dec');
+    const runBtn = document.getElementById('runBtn');
+    if (m === 'enc') {
+      runBtn.textContent = '🔒 암호화하기';
+      runBtn.className = 'run-btn enc-btn';
+    } else {
+      runBtn.textContent = '🔓 복호화하기';
+      runBtn.className = 'run-btn dec-btn';
+    }
+    document.getElementById('bruteSection').style.display = m === 'dec' ? 'block' : 'none';
+    hideResult();
+  }
+
+  function caesar(text, shift, encode) {
+    const s = encode ? shift : (26 - shift) % 26;
+    return text.split('').map(ch => {
+      const up = ch.toUpperCase();
+      if (ALPHA.includes(up)) {
+        const idx = (ALPHA.indexOf(up) + s) % 26;
+        return ch === up ? ALPHA[idx] : ALPHA[idx].toLowerCase();
+      }
+      return ch;
+    }).join('');
+  }
+
+  function onShift(v) {
+    shiftVal = parseInt(v);
+    const pct = ((shiftVal - 1) / 24 * 100).toFixed(2);
+    document.getElementById('shiftSlider').style.setProperty('--pct', pct);
+    document.getElementById('shiftBadge').textContent = shiftVal;
+    document.getElementById('arrowShift').textContent = shiftVal;
+    const ex = ALPHA[0] + ' → ' + ALPHA[shiftVal % 26];
+    document.getElementById('shiftHint').textContent =
+      `알파벳이 ${shiftVal}칸씩 오른쪽으로 이동합니다 (${ex})`;
+    renderAlpha();
+    hideResult();
+  }
+
+  function runCipher() {
+    const input = document.getElementById('inputText').value;
+    if (!input.trim()) {
+      document.getElementById('inputText').focus();
+      return;
+    }
+    const output = caesar(input, shiftVal, mode === 'enc');
+    const resultText = document.getElementById('resultText');
+    const resultBox = document.getElementById('resultBox');
+    resultText.textContent = output;
+    resultBox.className = 'result-box ' + (mode === 'enc' ? 'enc-result' : 'dec-result');
+    document.getElementById('resultSection').classList.add('visible');
+
+    // brute force list
+    if (mode === 'dec') renderBrute(input);
+  }
+
+  function hideResult() {
+    document.getElementById('resultSection').classList.remove('visible');
+    document.getElementById('bruteList').classList.remove('open');
+  }
+
+  function copyResult() {
+    const text = document.getElementById('resultText').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✅';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = '📋'; btn.classList.remove('copied'); }, 1500);
+    });
+  }
+
+  function renderAlpha() {
+    const top = document.getElementById('alphaTop');
+    const bot = document.getElementById('alphaBot');
+    top.innerHTML = '';
+    bot.innerHTML = '';
+    ALPHA.split('').forEach((ch, i) => {
+      const t = document.createElement('div');
+      t.className = 'alpha-cell';
+      t.textContent = ch;
+      top.appendChild(t);
+
+      const shifted = ALPHA[(i + shiftVal) % 26];
+      const b = document.createElement('div');
+      b.className = 'alpha-cell shifted';
+      b.textContent = shifted;
+      bot.appendChild(b);
+    });
+  }
+
+  function toggleBrute() {
+    const list = document.getElementById('bruteList');
+    const input = document.getElementById('inputText').value;
+    if (!input.trim()) { document.getElementById('inputText').focus(); return; }
+    if (!list.classList.contains('open')) renderBrute(input);
+    list.classList.toggle('open');
+  }
+
+  function renderBrute(input) {
+    const list = document.getElementById('bruteList');
+    list.innerHTML = '';
+    for (let s = 1; s <= 25; s++) {
+      const row = document.createElement('div');
+      row.className = 'brute-row';
+      row.innerHTML = `<span class="brute-key">${s}</span><span class="brute-text">${caesar(input, s, true)}</span>`;
+      row.title = '이동값 ' + s + ' 클릭 시 적용';
+      row.onclick = () => {
+        document.getElementById('shiftSlider').value = s;
+        onShift(s);
+        document.getElementById('resultText').textContent = caesar(input, s, false);
+        document.getElementById('resultSection').classList.add('visible');
+        list.classList.remove('open');
+      };
+      list.appendChild(row);
+    }
+  }
+
+  // Init
+  renderAlpha();
+</script>
+</body>
+</html>
